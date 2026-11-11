@@ -215,6 +215,38 @@ table.datos{width:100%;border-collapse:collapse;min-width:1050px}
 .cargando{display:inline-block;width:14px;height:14px;border:2px solid #cbd3dc;border-top-color:var(--tinta);border-radius:50%;animation:gira .8s linear infinite;vertical-align:-2px}
 @keyframes gira{to{transform:rotate(360deg)}}
 footer{color:var(--tenue);font-size:12px;margin-top:34px}
+/* ---------- informe ---------- */
+.informe-cab{display:none}
+.resumen-gestion{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:22px;align-items:start}
+@media(max-width:900px){.resumen-gestion{grid-template-columns:1fr}}
+.tabla-gestion{width:100%;border-collapse:collapse;font-size:13.5px}
+.tabla-gestion td{padding:7px 4px;border-bottom:1px solid #edf1f4}
+.tabla-gestion td:last-child{text-align:right;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:17px}
+.tabla-gestion tr.total td{border-top:2px solid var(--texto);font-weight:700}
+#iAcciones ul{margin:0;padding-left:18px}
+#iAcciones li{margin-bottom:7px;max-width:70ch}
+@media print{
+  @page{size:letter;margin:14mm}
+  body{background:#fff;font-size:11.5px}
+  nav.riel,.no-imprimir,footer,#toast,#panel,#velo,#modal,#v-pauta,#v-solicitudes,#v-agenda{display:none!important}
+  .app{display:block}
+  main{padding:0}
+  #v-estadisticas{display:block!important}
+  .informe-cab{display:block;border-bottom:2px solid var(--tinta);padding-bottom:10px;margin-bottom:12px}
+  .informe-cab h1{font-size:22px;margin:0 0 4px}
+  .graf,.kpis{break-inside:avoid;box-shadow:none}
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .kpi .v{font-size:22px}
+  .resumen-gestion{grid-template-columns:240px 1fr}
+  .graficas{grid-template-columns:1fr 1fr}
+  .graf .lienzo{height:210px!important;width:100%!important}
+  .graf .lienzo canvas{max-width:100%!important}
+  .detalle{break-before:page}
+  .datos{min-width:0!important}
+  .datos td,.datos th{padding:5px 6px;font-size:10.5px}
+  a{color:inherit}
+}
+
 </style>
 </head>
 <body>
@@ -283,6 +315,10 @@ footer{color:var(--tenue);font-size:12px;margin-top:34px}
         <select id="fEst"><option value="">Todos los estados</option></select>
         <select id="fResp"><option value="">Todo el equipo</option><option value="-">Sin delegar</option></select>
         <select id="fOrig"><option value="">Todos los orígenes</option><option value="Formulario">Formulario</option><option value="Directa">Directa</option><option value="Migrada">Migrada del calendario</option></select>
+        <select id="fRef" aria-label="Filtrar por"><option value="servicio">Fecha del servicio</option><option value="recibida">Fecha de recibido</option></select>
+        <label class="sub" for="fDesde">desde</label><input type="date" id="fDesde" style="max-width:160px">
+        <label class="sub" for="fHasta">hasta</label><input type="date" id="fHasta" style="max-width:160px">
+        <button class="btn sec sm" id="fLimpiar" type="button">Quitar filtros</button>
       </div>
       <div class="tabla"><table class="datos">
         <thead><tr><th>Radicado</th><th>Recibida</th><th>Programa</th><th>Servicio y actividad</th><th>Fecha</th><th>Estado</th><th>Responsable</th><th>Entrega</th><th>Prensa Central</th></tr></thead>
@@ -302,21 +338,37 @@ footer{color:var(--tenue);font-size:12px;margin-top:34px}
       <div class="agenda" id="agenda"></div>
     </section>
 
-    <!-- ESTADÍSTICAS -->
+    <!-- ESTADÍSTICAS E INFORME -->
     <section id="v-estadisticas" class="oculto">
-      <div class="seccion-tit" style="flex-wrap:wrap"><h2 style="font-size:26px">Estadísticas</h2>
-        <div class="barra" style="margin:0">
-          <select id="ePeriodo"><option value="mes">Este mes</option><option value="3m">Últimos 3 meses</option><option value="anio">Este año</option><option value="todo">Todo</option><option value="rango">Rango personalizado</option></select>
-          <input type="date" id="eDesde" class="oculto"><input type="date" id="eHasta" class="oculto">
-        </div></div>
-      <div class="kpis" id="kpis"></div>
-      <div class="graficas">
-        <div class="graf ancha"><h3>Solicitudes por mes</h3><p>Según la fecha en que llegó cada solicitud.</p><div class="lienzo"><canvas id="gMes"></canvas></div></div>
-        <div class="graf"><h3>Por programa</h3><p>Programas y dependencias que más solicitan.</p><div class="lienzo" style="height:320px"><canvas id="gProg"></canvas></div></div>
-        <div class="graf"><h3>Por responsable y servicio</h3><p>Solicitudes delegadas a cada persona.</p><div class="lienzo" style="height:320px"><canvas id="gResp"></canvas></div></div>
-        <div class="graf"><h3>Cumplimiento de entregas</h3><p>Enviadas a Prensa Central antes o después de la fecha límite.</p><div class="lienzo"><canvas id="gCump"></canvas></div></div>
-        <div class="graf"><h3>Origen de las solicitudes</h3><p>Formulario frente a solicitudes directas.</p><div class="lienzo"><canvas id="gOrig"></canvas></div></div>
+      <div class="seccion-tit no-imprimir" style="flex-wrap:wrap"><h2 style="font-size:26px">Estadísticas e informe</h2>
+        <button class="btn" id="btnInforme">Imprimir o guardar informe en PDF</button></div>
+      <div class="barra no-imprimir">
+        <label class="sub" for="ePersona">Informe de</label>
+        <select id="ePersona"><option value="">Todo el equipo</option></select>
+        <select id="eRef" aria-label="Fecha de referencia"><option value="servicio">Por fecha del servicio</option><option value="recibida">Por fecha de recibido</option></select>
+        <select id="ePeriodo"><option value="mes">Este mes</option><option value="mesAnt">Mes anterior</option><option value="3m">Últimos 3 meses</option><option value="anio">Este año</option><option value="todo">Todo</option><option value="rango">Rango personalizado</option></select>
+        <input type="date" id="eDesde" class="oculto" style="max-width:160px"><input type="date" id="eHasta" class="oculto" style="max-width:160px">
       </div>
+
+      <div class="informe-cab" id="infoCab"></div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="graf ancha" style="margin-bottom:14px"><h3>Resumen de gestión</h3><p id="iFrase"></p>
+        <div class="resumen-gestion">
+          <table class="tabla-gestion" id="iEstados"></table>
+          <div id="iAcciones"></div>
+        </div></div>
+
+      <div class="graficas">
+        <div class="graf ancha"><h3>Solicitudes por mes</h3><p id="tMes"></p><div class="lienzo"><canvas id="gMes"></canvas></div></div>
+        <div class="graf"><h3>Por programa</h3><p>Programas y dependencias atendidos.</p><div class="lienzo" style="height:320px"><canvas id="gProg"></canvas></div></div>
+        <div class="graf"><h3 id="tResp">Por responsable y servicio</h3><p>Solicitudes a cargo según el tipo de servicio.</p><div class="lienzo" style="height:320px"><canvas id="gResp"></canvas></div></div>
+        <div class="graf"><h3>Cumplimiento de entregas</h3><p>Enviadas a Prensa Central antes o después de la fecha límite.</p><div class="lienzo"><canvas id="gCump"></canvas></div></div>
+        <div class="graf"><h3>Origen de las solicitudes</h3><p>Formulario, solicitudes directas y migradas del calendario.</p><div class="lienzo"><canvas id="gOrig"></canvas></div></div>
+      </div>
+
+      <div class="graf ancha detalle" style="margin-top:14px"><h3>Detalle de solicitudes</h3><p id="tDet"></p>
+        <div class="tabla" style="border:0"><table class="datos" style="min-width:900px"><thead><tr><th>Radicado</th><th>Fecha</th><th>Programa</th><th>Servicio y actividad</th><th>Responsable</th><th>Estado</th><th>Envío a Prensa Central</th><th>Material</th></tr></thead><tbody id="iDetalle"></tbody></table></div></div>
     </section>
     <footer>Equipo de Prensa · Secretaría de Familia y Desarrollo Social · Alcaldía de Zipaquirá · Desarrollado por Hope - Julieth Rivera</footer>
   </main>
@@ -412,6 +464,8 @@ function iniciar() {
   $('fechaHoy').textContent = fh.charAt(0).toUpperCase() + fh.slice(1);
   S.semana = lunes(hoy());
   llenarFiltros();
+  $('ePersona').innerHTML = '<option value="">Todo el equipo</option>' + CFG.equipo.map(p => `<option>${esc(p)}</option>`).join('');
+  $('ePersona').value = CFG.equipo.includes(S.usuario) ? S.usuario : '';
   cargar();
 }
 
@@ -669,7 +723,7 @@ function modal(html) { $('modal').innerHTML = html; $('modal').classList.remove(
 function cerrarModal() { $('modal').classList.add('oculto'); $('modal').innerHTML = ''; }
 $('modal').onclick = e => { if (e.target.id === 'modal') cerrarModal(); };
 
-/* Solicitud directa (Secretaria de Despacho, llamada, WhatsApp…) */
+/* Solicitud directa (Secretaria de Familia, llamada, WhatsApp…) */
 $('btnDirecta').onclick = () => {
   const ops = a => a.map(x => `<option>${esc(x)}</option>`).join('');
   modal(`<div class="md"><div class="m-cab"><h2>Registrar solicitud directa</h2><button class="btn sec sm" onclick="cerrarModal()">Cerrar</button></div>
@@ -719,7 +773,9 @@ function llenarFiltros() {
   $('fProg').innerHTML += opt([].concat(...Object.values(CFG.dependencias)));
   $('fServ').innerHTML += opt(CFG.servicios); $('fEst').innerHTML += opt(CFG.estados); $('fResp').innerHTML += opt(CFG.equipo);
 }
-['fTexto', 'fDep', 'fProg', 'fServ', 'fEst', 'fResp', 'fOrig'].forEach(id => $(id).addEventListener('input', pintarTabla));
+['fTexto', 'fDep', 'fProg', 'fServ', 'fEst', 'fResp', 'fOrig', 'fRef', 'fDesde', 'fHasta'].forEach(id => $(id).addEventListener('input', pintarTabla));
+$('fLimpiar').onclick = () => { ['fTexto', 'fDep', 'fProg', 'fServ', 'fEst', 'fResp', 'fOrig', 'fDesde', 'fHasta'].forEach(id => $(id).value = ''); pintarTabla(); };
+const fechaRef = (s, ref) => ref === 'recibida' ? isoDia(s.recibida) : s.fecha;
 
 function filtradas() {
   const q = $('fTexto').value.toLowerCase().trim();
@@ -728,7 +784,9 @@ function filtradas() {
     (!$('fDep').value || s.dependencia === $('fDep').value) && (!$('fProg').value || s.programa === $('fProg').value) &&
     (!$('fServ').value || s.servicio === $('fServ').value) && (!$('fEst').value || s.estado === $('fEst').value) &&
     (!$('fResp').value || ($('fResp').value === '-' ? !s.responsable : s.responsable === $('fResp').value)) &&
-    (!$('fOrig').value || s.origen.startsWith($('fOrig').value))
+    (!$('fOrig').value || s.origen.startsWith($('fOrig').value)) &&
+    (!$('fDesde').value || fechaRef(s, $('fRef').value) >= $('fDesde').value) &&
+    (!$('fHasta').value || fechaRef(s, $('fRef').value) <= $('fHasta').value)
   ).sort((a, b) => b.recibida.localeCompare(a.recibida));
 }
 function pintarTabla() {
@@ -781,11 +839,18 @@ async function cargarAgenda() {
 
 /* ---------------- ESTADÍSTICAS ---------------- */
 $('ePeriodo').onchange = () => { const r = $('ePeriodo').value === 'rango'; $('eDesde').classList.toggle('oculto', !r); $('eHasta').classList.toggle('oculto', !r); pintarEstadisticas(); };
-['eDesde', 'eHasta'].forEach(id => $(id).onchange = pintarEstadisticas);
+['eDesde', 'eHasta', 'ePersona', 'eRef'].forEach(id => $(id).onchange = pintarEstadisticas);
+$('btnInforme').onclick = () => { pintarEstadisticas(); setTimeout(() => window.print(), 350); };
+/* Ajustar las gráficas al ancho de la hoja al imprimir y devolverlas al terminar */
+const ajustarGraficas = () => Object.values(S.graficas).forEach(c => { try { c.resize(); } catch (e) {} });
+window.addEventListener('beforeprint', ajustarGraficas);
+window.addEventListener('afterprint', ajustarGraficas);
+if (window.matchMedia) window.matchMedia('print').addEventListener('change', ajustarGraficas);
 
 function periodo() {
   const h = hoy(), p = $('ePeriodo').value;
   if (p === 'mes') return [h.slice(0, 8) + '01', h];
+  if (p === 'mesAnt') { const ini = sumar(h.slice(0, 8) + '01', -1).slice(0, 8) + '01'; return [ini, sumar(h.slice(0, 8) + '01', -1)]; }
   if (p === '3m') return [sumar(h, -90), h];
   if (p === 'anio') return [h.slice(0, 5) + '01-01', h];
   if (p === 'rango') return [$('eDesde').value || '2000-01-01', $('eHasta').value || h];
@@ -808,16 +873,27 @@ const tooltip = { backgroundColor: '#1b2333', padding: 10, cornerRadius: 6, titl
 
 function pintarEstadisticas() {
   const [a, b] = periodo();
-  const L = S.sols.filter(s => { const r = isoDia(s.recibida); return r >= a && r <= b; });
+  const ref = $('eRef').value, persona = $('ePersona').value;
+  const enRango = S.sols.filter(s => { const f = fechaRef(s, ref); return f && f >= a && f <= b; });
+  const L = persona ? enRango.filter(s => s.responsable === persona) : enRango;
   const activas = L.filter(s => s.estado !== 'Cancelada');
   const enviadas = activas.filter(s => s.enviadaPC);
-  const aTiempo = enviadas.filter(s => !s.limite || isoDia(s.fechaPC) <= s.limite);
+  const aTiempo = enviadas.filter(s => !s.limite || !s.fechaPC || isoDia(s.fechaPC) <= s.limite);
   const retr = activas.filter(s => (situacion(s) || {}).retrasada);
+  const migr = activas.filter(s => (situacion(s) || {}).migrada);
   const tAsig = activas.filter(s => s.horasAsignar !== null).map(s => s.horasAsignar);
-  const tPC = enviadas.filter(s => s.fechaPC).map(s => (new Date(s.fechaPC) - new Date(s.recibida)) / 3600000);
+  const tPC = enviadas.filter(s => s.fechaPC && !s.origen.startsWith('Migrada')).map(s => (new Date(s.fechaPC) - new Date(s.recibida)) / 3600000);
+  const cuenta = est => activas.filter(s => s.estado === est).length;
+  const quien = persona || 'Todo el equipo de prensa';
+  const rangoTxt = a === '2000-01-01' ? 'todo el periodo registrado' : 'del ' + fCorta(a) + ' ' + a.slice(0, 4) + ' al ' + fCorta(b) + ' ' + b.slice(0, 4);
+  const refTxt = ref === 'recibida' ? 'según la fecha en que se recibió la solicitud' : 'según la fecha del servicio';
+
+  $('infoCab').innerHTML = `<div class="sub">Secretaría de Familia y Desarrollo Social · Alcaldía de Zipaquirá</div>
+    <h1>Informe de gestión de prensa: ${esc(quien)}</h1>
+    <div>Periodo ${rangoTxt}, ${refTxt}. Generado el ${new Intl.DateTimeFormat('es-CO', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date())} por ${esc(S.usuario)}.</div>`;
 
   $('kpis').innerHTML = [
-    [L.length, 'Solicitudes recibidas'],
+    [L.length, persona ? 'Solicitudes a su cargo' : 'Solicitudes en el periodo'],
     [enviadas.length, 'Enviadas a Prensa Central'],
     [enviadas.length ? Math.round(aTiempo.length / enviadas.length * 100) + '%' : '—', 'Enviadas a tiempo'],
     [retr.length, 'Retrasadas hoy'],
@@ -825,39 +901,89 @@ function pintarEstadisticas() {
     [horas(prom(tPC)), 'Tiempo promedio hasta Prensa Central']
   ].map(([v, t]) => `<div class="kpi"><div class="v">${v}</div><div class="t">${t}</div></div>`).join('');
 
-  // Por mes (una sola serie, un solo tono)
+  // --- Resumen de gestión: estados ---
+  const filas = [
+    ['Enviadas a Prensa Central', cuenta('Enviada a Prensa Central')],
+    ['Listas, pendientes por enviar', cuenta('Lista para enviar')],
+    ['En producción', cuenta('En producción')],
+    ['Asignadas, sin iniciar', cuenta('Asignada')]
+  ];
+  if (!persona) filas.push(['Por delegar', cuenta('Por asignar')]);
+  filas.push(['Canceladas', L.filter(s => s.estado === 'Cancelada').length]);
+  $('iEstados').innerHTML = filas.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('') +
+    `<tr class="total"><td>Total</td><td>${L.length}</td></tr>`;
+
+  // --- Resumen de gestión: acciones en texto ---
+  const porServ = lista => CFG.servicios.map(sv => [sv, lista.filter(s => s.servicio === sv).length]).filter(x => x[1]);
+  const nombreServ = (sv, n) => n + ' ' + (sv === 'Cubrimiento' ? (n === 1 ? 'cubrimiento' : 'cubrimientos') : sv === 'Video' ? (n === 1 ? 'video' : 'videos') : (n === 1 ? 'pieza gráfica' : 'piezas gráficas'));
+  const enumerar = arr => arr.length <= 1 ? (arr[0] || '') : arr.slice(0, -1).join(', ') + ' y ' + arr[arr.length - 1];
+  const realizadas = porServ(enviadas.filter(s => s.estado === 'Enviada a Prensa Central'));
+  const proceso = porServ(activas.filter(s => ['Asignada', 'En producción'].includes(s.estado)));
+  const listas = activas.filter(s => s.estado === 'Lista para enviar');
+  const progs = [...new Set(activas.map(s => s.programa).filter(Boolean))];
+  const directas = activas.filter(s => s.origen.startsWith('Directa'));
+  const conTransporte = activas.filter(s => (s.transporte || '').startsWith('No, prensa'));
+  const conInscripcion = activas.filter(s => s.inscripcion === 'Sí');
+  const acciones = [];
+  acciones.push(realizadas.length ? `Realizó y envió a Prensa Central ${enumerar(realizadas.map(x => nombreServ(x[0], x[1])))}.` : 'No hay contenidos enviados a Prensa Central en este periodo.');
+  if (enviadas.length) acciones.push(`${aTiempo.length} de ${enviadas.length} envíos se hicieron dentro de la fecha límite.`);
+  if (proceso.length) acciones.push(`Tiene en proceso ${enumerar(proceso.map(x => nombreServ(x[0], x[1])))}.`);
+  if (listas.length) acciones.push(`${listas.length === 1 ? 'Queda 1 solicitud lista' : 'Quedan ' + listas.length + ' solicitudes listas'}, pendiente${listas.length === 1 ? '' : 's'} por enviar a Prensa Central (${listas.map(s => s.id).join(', ')}).`);
+  if (retr.length) acciones.push(`${retr.length === 1 ? 'Hay 1 solicitud retrasada' : 'Hay ' + retr.length + ' solicitudes retrasadas'} a la fecha: ${retr.map(s => s.id).join(', ')}.`);
+  if (progs.length) acciones.push(`Atendió ${progs.length === 1 ? 'el programa' : progs.length + ' programas y dependencias'}: ${enumerar(progs)}.`);
+  if (directas.length) acciones.push(`${directas.length === 1 ? '1 solicitud llegó' : directas.length + ' solicitudes llegaron'} de forma directa (sin formulario).`);
+  if (conTransporte.length) acciones.push(`${conTransporte.length} ${conTransporte.length === 1 ? 'cubrimiento requirió' : 'cubrimientos requirieron'} gestionar transporte para prensa.`);
+  if (conInscripcion.length) acciones.push(`${conInscripcion.length} ${conInscripcion.length === 1 ? 'contenido incluyó' : 'contenidos incluyeron'} link de inscripción.`);
+  if (migr.length) acciones.push(`${migr.length} ${migr.length === 1 ? 'solicitud migrada' : 'solicitudes migradas'} del calendario anterior siguen por confirmar.`);
+  $('iFrase').textContent = `${quien}, ${rangoTxt}.`;
+  $('iAcciones').innerHTML = '<ul>' + acciones.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+
+  // --- Por mes ---
   const meses = {};
-  L.forEach(s => { const k = isoDia(s.recibida).slice(0, 7); meses[k] = (meses[k] || 0) + 1; });
+  L.forEach(s => { const k = fechaRef(s, ref).slice(0, 7); meses[k] = (meses[k] || 0) + 1; });
   const km = Object.keys(meses).sort();
+  $('tMes').textContent = ref === 'recibida' ? 'Según la fecha en que llegó cada solicitud.' : 'Según la fecha del servicio.';
   grafica('gMes', { type: 'bar', data: { labels: km.map(k => MES[+k.slice(5) - 1] + ' ' + k.slice(2, 4)),
       datasets: [{ label: 'Solicitudes', data: km.map(k => meses[k]), backgroundColor: '#0e7c66', borderRadius: 4, maxBarThickness: 36 }] },
     options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip }, scales: ejes(false) } });
 
-  // Por programa
-  const progs = {};
-  L.forEach(s => progs[s.programa] = (progs[s.programa] || 0) + 1);
-  const kp = Object.entries(progs).sort((x, y) => y[1] - x[1]);
+  // --- Por programa ---
+  const pc = {};
+  L.forEach(s => pc[s.programa] = (pc[s.programa] || 0) + 1);
+  const kp = Object.entries(pc).sort((x, y) => y[1] - x[1]);
   grafica('gProg', { type: 'bar', data: { labels: kp.map(x => x[0]), datasets: [{ label: 'Solicitudes', data: kp.map(x => x[1]), backgroundColor: '#0e7c66', borderRadius: 4, maxBarThickness: 18 }] },
     options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip }, scales: ejes(true) } });
 
-  // Por responsable y servicio (dos series: Darwin y Camila, con leyenda)
+  // --- Por responsable y servicio ---
+  const personas = persona ? [persona] : CFG.equipo;
+  $('tResp').textContent = persona ? 'Servicios de ' + persona : 'Por responsable y servicio';
   grafica('gResp', { type: 'bar', data: { labels: CFG.servicios,
-      datasets: CFG.equipo.map(p => ({ label: p, data: CFG.servicios.map(sv => activas.filter(s => s.responsable === p && s.servicio === sv).length),
+      datasets: personas.map(p => ({ label: p, data: CFG.servicios.map(sv => activas.filter(s => s.responsable === p && s.servicio === sv).length),
         backgroundColor: COLOR[p], borderRadius: 4, maxBarThickness: 30, borderColor: '#fff', borderWidth: { left: 2, right: 2 } })) },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'top', align: 'start', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8 } }, tooltip }, scales: ejes(false) } });
+    options: { maintainAspectRatio: false, plugins: { legend: { display: personas.length > 1, position: 'top', align: 'start', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8 } }, tooltip }, scales: ejes(false) } });
 
-  // Cumplimiento
+  // --- Cumplimiento ---
   grafica('gCump', { type: 'bar', data: { labels: ['A tiempo', 'Tarde'],
       datasets: [{ label: 'Enviadas', data: [aTiempo.length, enviadas.length - aTiempo.length], backgroundColor: ['#1f7a4d', '#c62828'], borderRadius: 4, maxBarThickness: 46 }] },
     options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip }, scales: ejes(false) } });
 
-  // Origen
-  const dir = L.filter(s => s.origen.startsWith('Directa'));
-  const dirTipos = {};
-  dir.forEach(s => { const k = s.origen.replace('Directa · ', ''); dirTipos[k] = (dirTipos[k] || 0) + 1; });
-  const ko = [['Formulario', L.length - dir.length]].concat(Object.entries(dirTipos).map(([k, v]) => ['Directa: ' + k, v]));
+  // --- Origen ---
+  const origenes = {};
+  L.forEach(s => { const k = s.origen.startsWith('Directa') ? 'Directa: ' + s.origen.replace('Directa · ', '') : s.origen.startsWith('Migrada') ? 'Migrada del calendario' : 'Formulario'; origenes[k] = (origenes[k] || 0) + 1; });
+  const ko = Object.entries(origenes).sort((x, y) => y[1] - x[1]);
   grafica('gOrig', { type: 'bar', data: { labels: ko.map(x => x[0]), datasets: [{ label: 'Solicitudes', data: ko.map(x => x[1]), backgroundColor: '#0e7c66', borderRadius: 4, maxBarThickness: 18 }] },
     options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip }, scales: ejes(true) } });
+
+  // --- Detalle ---
+  const det = L.slice().sort((x, y) => (x.fecha || '').localeCompare(y.fecha || ''));
+  $('tDet').textContent = det.length + (det.length === 1 ? ' solicitud' : ' solicitudes') + ', ordenadas por fecha del servicio.';
+  $('iDetalle').innerHTML = det.length ? det.map(s => `<tr data-abrir="${s.id}"><td><b>${s.id}</b></td>
+      <td>${fCorta(s.fecha)} ${s.fecha.slice(0, 4)}${s.horaIni ? '<br><span class="sub">' + s.horaIni + '–' + s.horaFin + '</span>' : ''}</td>
+      <td>${esc(s.programa)}</td><td><b>${esc(s.servicio)}</b><br>${esc(s.actividad)}</td>
+      <td>${esc(s.responsable || 'Sin delegar')}</td><td>${esc(s.estado)}</td>
+      <td>${s.enviadaPC ? fFH(s.fechaPC) : '<span class="sub">Pendiente</span>'}</td>
+      <td>${s.material ? `<a href="${esc(s.material)}" target="_blank" rel="noopener">Ver</a>` : s.publicacion ? `<a href="${esc(s.publicacion)}" target="_blank" rel="noopener">Publicación</a>` : '<span class="sub">—</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="vacio">No hay solicitudes en este periodo.</td></tr>';
 }
 
 /* funciones usadas desde atributos onclick (el script es un módulo) */
