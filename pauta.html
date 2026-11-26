@@ -332,9 +332,9 @@ footer{color:var(--tenue);font-size:12px;margin-top:34px}
         <h2 id="agTit"></h2>
         <button class="btn sec sm" data-sem="7" aria-label="Semana siguiente">›</button>
         <button class="btn sec sm" data-sem="0">Esta semana</button>
-        <div class="leyenda"><span><i style="background:var(--darwin)"></i>Darwin</span><span><i style="background:var(--camila)"></i>Camila</span></div>
+        <div class="leyenda" id="leyendaAgenda"><span><i style="background:var(--darwin)"></i>Darwin</span><span><i style="background:var(--camila)"></i>Camila</span></div>
       </div>
-      <p class="sub" style="margin:-6px 0 12px">Incluye lo que Darwin y Camila agendan por su cuenta en sus calendarios de Google.</p>
+      <p class="sub" style="margin:-6px 0 12px" id="notaAgenda">Incluye lo que el equipo agenda por su cuenta en sus calendarios de Google.</p>
       <div class="agenda" id="agenda"></div>
     </section>
 
@@ -393,6 +393,8 @@ const ICONO = {
 };
 const $ = id => document.getElementById(id);
 const S = { token: '', usuario: '', sols: [], vista: 'pauta', rapido: '', semana: '', abierta: '', graficas: {} };
+const ACTIVOS = CFG.equipoActivo || CFG.equipo;          // quienes reciben asignaciones
+const INACTIVOS = CFG.inactivos || {};                    // { Camila: 'Licencia de maternidad' }
 
 /* ---------------- utilidades ---------------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -461,11 +463,13 @@ function iniciar() {
   $('login').classList.add('oculto'); $('app').classList.remove('oculto');
   $('yo').textContent = S.usuario;
   const fh = new Intl.DateTimeFormat('es-CO', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  $('fechaHoy').textContent = fh.charAt(0).toUpperCase() + fh.slice(1);
+  $('fechaHoy').textContent = fh.charAt(0).toUpperCase() + fh.slice(1) +
+    (CFG.autoAsignar ? '. ' + Object.entries(INACTIVOS).map(([p, m]) => p + ': ' + m.toLowerCase() + '. ').join('') + 'Todo lo nuevo se agenda automáticamente a ' + CFG.autoAsignar + '.' : '');
   S.semana = lunes(hoy());
   llenarFiltros();
   $('ePersona').innerHTML = '<option value="">Todo el equipo</option>' + CFG.equipo.map(p => `<option>${esc(p)}</option>`).join('');
   $('ePersona').value = CFG.equipo.includes(S.usuario) ? S.usuario : '';
+  $('leyendaAgenda').innerHTML = CFG.equipo.map(p => `<span><i style="background:${COLOR[p]}"></i>${esc(p)}${INACTIVOS[p] ? ' (' + esc(INACTIVOS[p].toLowerCase()) + ')' : ''}</span>`).join('');
   cargar();
 }
 
@@ -529,7 +533,8 @@ function pintarPauta() {
 
 function pintarCinta(activas) {
   const h = hoy(), dias = Array.from({ length: 7 }, (_, i) => sumar(h, i));
-  const carriles = [...CFG.equipo.map(p => [p, p]), ['', 'Sin delegar']];
+  const visibles = CFG.equipo.filter(p => ACTIVOS.includes(p) || activas.some(s => s.responsable === p && dias.includes(s.fecha)));
+  const carriles = [...visibles.map(p => [p, INACTIVOS[p] ? p + ' (' + INACTIVOS[p].toLowerCase() + ')' : p]), ['', 'Sin delegar']];
   let html = '<thead><tr><th style="width:118px">Próximos 7 días</th>' + dias.map(d =>
     `<th class="${d === h ? 'hoy' : ''}">${d === h ? 'hoy' : fDiaSem(d)}<span class="dn">${+d.slice(8)}</span></th>`).join('') + '</tr></thead><tbody>';
   carriles.forEach(([p, nombre]) => {
@@ -597,7 +602,7 @@ function activarArrastre() {
       e.preventDefault(); c.classList.remove('sobre');
       const id = e.dataTransfer.getData('text/plain'), s = S.sols.find(x => x.id === id), est = c.dataset.col;
       if (!s || s.estado === est) return;
-      if (!s.responsable && est !== 'Por asignar') { toast('Primero delegue la solicitud a Darwin o a Camila.'); abrir(id); return; }
+      if (!s.responsable && est !== 'Por asignar') { toast('Primero delegue la solicitud.'); abrir(id); return; }
       await moverEstado(id, est);
     };
   });
@@ -637,7 +642,10 @@ function abrir(id, refresco) {
   ${cancelada ? `<div class="p-sec"><div class="alerta critico"><b>Cancelada.</b> ${esc(s.motivo)}</div></div>` : ''}
 
   <div class="p-sec"><h3>Delegar</h3>
-    <div class="delegar">${CFG.equipo.map(p => `<div class="persona ${s.responsable === p ? 'actual' : ''}">
+    <div class="delegar">${CFG.equipo.map(p => INACTIVOS[p] ? `<div class="persona" style="opacity:.6">
+      <div class="nom"><i style="background:${COLOR[p]}"></i>${p}</div>
+      <span class="sub">${esc(INACTIVOS[p])}. No recibe asignaciones por ahora.</span>
+      <button class="btn sm sec" disabled>No disponible</button>` : `<div class="persona ${s.responsable === p ? 'actual' : ''}">
       <div class="nom"><i style="background:${COLOR[p]}"></i>${p}</div>
       <span class="sub">${s.responsable === p ? (s.enCalendario ? 'Responsable. Está en su calendario.' : 'Responsable') : pieza ? 'Se agenda la entrega como evento de todo el día.' : 'Se revisa su calendario antes de agendar.'}</span>
       <button class="btn sm ${s.responsable === p ? 'sec' : ''}" data-delegar="${p}" ${s.responsable === p || cancelada ? 'disabled' : ''}>
@@ -746,7 +754,8 @@ $('btnDirecta').onclick = () => {
     <div><label>¿Tendrá link de inscripción?</label><select name="inscripcion"><option>No</option><option>Sí</option></select></div>
     <div><label>Link de inscripción</label><input name="linkInscripcion" placeholder="https://"></div>
     <div><label>Celular de contacto</label><input name="celular"></div>
-    <div><label>Delegar de una vez a</label><select name="delegarA"><option value="">Dejar por delegar</option>${ops(CFG.equipo)}</select></div>
+    ${CFG.autoAsignar ? `<div><label>Responsable</label><div class="sub" style="padding-top:8px">Se agenda automáticamente a <b>${esc(CFG.autoAsignar)}</b>, revisando su agenda.</div></div>`
+      : `<div><label>Delegar de una vez a</label><select name="delegarA"><option value="">Dejar por delegar</option>${ops(ACTIVOS)}</select></div>`}
     <div class="full"><label>Observaciones</label><textarea name="observaciones" style="min-height:60px"></textarea></div>
   </div></form>
   <div class="m-pie"><button class="btn sec" onclick="cerrarModal()">Cancelar</button><button class="btn" id="dGuardar">Registrar solicitud</button></div></div>`);
@@ -760,8 +769,11 @@ $('btnDirecta').onclick = () => {
     $('dGuardar').disabled = true;
     try {
       const r = await api('registrarDirecta', S.token, d);
-      reemplazar(r.solicitud); toast('Solicitud ' + r.id + ' registrada');
-      if (d.delegarA) await delegar(r.id, d.delegarA, false); else cerrarModal();
+      reemplazar(r.solicitud);
+      if (r.asignadaA) { toast('Solicitud ' + r.id + ' registrada y agendada a ' + r.asignadaA); cerrarModal(); }
+      else if (r.cruce) { cerrarModal(); toast(r.id + ' registrada, pero ' + CFG.autoAsignar + ' tiene un cruce: ' + r.cruce + '. Quedó por delegar.', true); abrir(r.id); }
+      else if (d.delegarA) await delegar(r.id, d.delegarA, false);
+      else { toast('Solicitud ' + r.id + ' registrada'); cerrarModal(); }
     } catch (e) { toast(e.message, true); $('dGuardar').disabled = false; }
   };
 };
