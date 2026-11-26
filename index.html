@@ -97,8 +97,8 @@ footer{font-size:12.5px;color:var(--suave);margin-top:40px}
   <h1>Solicitud al equipo de prensa</h1>
   <p>Pida aquí cubrimientos, piezas gráficas y videos para su programa. El equipo de prensa recibe la solicitud, la agenda y envía el contenido a Prensa Central para que se publique en Facebook e Instagram de la Alcaldía.</p>
   <div class="regla">
-    <div class="n">5<small>días</small></div>
-    <p>de anticipación como mínimo. Lo que sea para antes, coordínelo directamente con el equipo de prensa.</p>
+    <div class="n">5<small>días hábiles</small></div>
+    <p>de anticipación como mínimo para cubrimientos, piezas gráficas y videos (sin contar fines de semana ni festivos). Lo que sea para antes, coordínelo directamente con el equipo de prensa.</p>
   </div>
   <ol class="pasos">
     <li>Usted diligencia la solicitud y recibe un número de radicado en su correo.</li>
@@ -156,6 +156,7 @@ footer{font-size:12.5px;color:var(--suave);margin-top:40px}
         <div class="campo"><label class="et" for="horaIni">Hora de inicio<span class="req">*</span></label><input type="time" id="horaIni" name="horaIni" step="900"></div>
         <div class="campo"><label class="et" for="horaFin">Hora de finalización<span class="req">*</span></label><input type="time" id="horaFin" name="horaFin" step="900"></div>
       </div>
+      <div class="nota nota-min"></div>
       <div id="dispo" class="dispo oculto" role="status"></div>
       <div class="campo" style="margin-top:14px"><label class="et" for="lugar" id="l-lugar">Lugar<span class="req">*</span></label>
         <input type="text" id="lugar" name="lugar" placeholder="Dirección, barrio o vereda, y nombre del sitio"></div>
@@ -171,6 +172,7 @@ footer{font-size:12.5px;color:var(--suave);margin-top:40px}
     <div id="b-pieza" class="bloque oculto">
       <div class="campo"><label class="et" for="fechaPieza">¿Para cuándo la necesita?<span class="req">*</span></label><input type="date" id="fechaPieza" style="max-width:240px">
         <div class="nota">Fecha en la que debe estar publicada o lista. Las piezas se entregan solo en días hábiles: de lunes a viernes, sin festivos.</div>
+        <div class="nota nota-min"></div>
         <div id="avisoHabil" class="dispo no oculto" role="status"></div></div>
       <div class="campo"><label class="et" for="contenido">¿Qué debe decir la pieza?<span class="req">*</span></label>
         <textarea id="contenido" placeholder="Título, fecha, hora, lugar, requisitos, contacto… escriba el texto tal como debe salir."></textarea></div>
@@ -228,6 +230,7 @@ $('dependencia').innerHTML += Object.keys(CFG.dependencias).map(d => `<option>${
 $('op-transporte').innerHTML = CFG.transporte.map(t => `<label class="opcion"><input type="radio" name="transporte" value="${t}"> ${t}</label>`).join('');
 $('op-formatos').innerHTML = CFG.formatos.map(t => `<label class="opcion"><input type="checkbox" name="formatos" value="${t}"> ${t}</label>`).join('');
 $('fecha').min = $('fechaPieza').min = CFG.minFecha;
+document.querySelectorAll('.nota-min').forEach(n => n.textContent = 'La fecha más próxima que puede pedir hoy es el ' + fechaLarga_(CFG.minFecha) + ' (' + CFG.anticipacion + ' días hábiles).');
 
 $('dependencia').onchange = () => {
   const progs = CFG.dependencias[$('dependencia').value] || [];
@@ -325,7 +328,7 @@ function validar(d) {
   if (!d.objetivo) e.push(['objetivo', 'Cuéntenos para qué es el servicio.']);
   const idF = pieza ? 'fechaPieza' : 'fecha';
   if (!d.fecha) e.push([idF, 'Seleccione la fecha.']);
-  else if (d.fecha < CFG.minFecha) e.push([idF, `La fecha debe ser con mínimo ${CFG.anticipacion} días de anticipación. Para algo antes, comuníquese directamente con el equipo de prensa.`]);
+  else if (d.fecha < CFG.minFecha) e.push([idF, `Las solicitudes se hacen con mínimo ${CFG.anticipacion} días hábiles de anticipación: la fecha más próxima es el ${fechaLarga_(CFG.minFecha)}. Para algo antes, comuníquese directamente con el equipo de prensa.`]);
   if (pieza) {
     if (!d.contenido) e.push(['contenido', 'Escriba qué debe decir la pieza.']);
     if (d.fecha && !esHabil_(d.fecha)) e.push(['fechaPieza', 'Las piezas gráficas solo se entregan en días hábiles (lunes a viernes, sin festivos). Elija otra fecha.']);
