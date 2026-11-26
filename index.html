@@ -95,14 +95,14 @@ footer{font-size:12.5px;color:var(--suave);margin-top:40px}
 <aside>
   <p class="org">Alcaldía de Zipaquirá<br>Secretaría de Familia y Desarrollo Social</p>
   <h1>Solicitud al equipo de prensa</h1>
-  <p>Pida aquí cubrimientos, piezas gráficas y videos para su programa. Darwin y Camila reciben la solicitud, la agendan y envían el contenido a Prensa Central para que se publique en Facebook e Instagram de la Alcaldía.</p>
+  <p>Pida aquí cubrimientos, piezas gráficas y videos para su programa. El equipo de prensa recibe la solicitud, la agenda y envía el contenido a Prensa Central para que se publique en Facebook e Instagram de la Alcaldía.</p>
   <div class="regla">
     <div class="n">5<small>días</small></div>
     <p>de anticipación como mínimo. Lo que sea para antes, coordínelo directamente con el equipo de prensa.</p>
   </div>
   <ol class="pasos">
     <li>Usted diligencia la solicitud y recibe un número de radicado en su correo.</li>
-    <li>El equipo de prensa la delega a Darwin o a Camila y le avisa quién la atiende.</li>
+    <li>La solicitud queda agendada con una persona del equipo de prensa y le avisamos quién la atiende.</li>
     <li>El contenido se produce y se envía a Prensa Central para su publicación.</li>
   </ol>
 </aside>
@@ -170,7 +170,8 @@ footer{font-size:12.5px;color:var(--suave);margin-top:40px}
     <!-- Pieza gráfica -->
     <div id="b-pieza" class="bloque oculto">
       <div class="campo"><label class="et" for="fechaPieza">¿Para cuándo la necesita?<span class="req">*</span></label><input type="date" id="fechaPieza" style="max-width:240px">
-        <div class="nota">Fecha en la que debe estar publicada o lista.</div></div>
+        <div class="nota">Fecha en la que debe estar publicada o lista. Las piezas se entregan solo en días hábiles: de lunes a viernes, sin festivos.</div>
+        <div id="avisoHabil" class="dispo no oculto" role="status"></div></div>
       <div class="campo"><label class="et" for="contenido">¿Qué debe decir la pieza?<span class="req">*</span></label>
         <textarea id="contenido" placeholder="Título, fecha, hora, lugar, requisitos, contacto… escriba el texto tal como debe salir."></textarea></div>
       <div class="campo"><span class="et" style="display:block;font-weight:600;font-size:14px;margin-bottom:6px">Formato</span>
@@ -208,7 +209,7 @@ footer{font-size:12.5px;color:var(--suave);margin-top:40px}
 <section class="listo oculto" id="listo" aria-live="polite">
   <h2>Su solicitud quedó radicada</h2>
   <div class="radicado" id="radicado"></div>
-  <p>Le enviamos la confirmación a <b id="correo-ok"></b>. Cuando Darwin o Camila la tomen, le llegará un correo con el nombre de quien la atiende.</p>
+  <p>Le enviamos la confirmación a <b id="correo-ok"></b>. <span id="quien-ok">Cuando alguien del equipo de prensa la tome, le llegará un correo con el nombre de quien la atiende.</span></p>
   <button class="primario" onclick="location.reload()">Hacer otra solicitud</button>
 </section>
 </main>
@@ -270,7 +271,7 @@ function revisarDispo() {
     if (n !== seq) return;
     box.className = 'dispo ' + (r.ok ? 'ok' : 'no');
     box.textContent = r.ok ? 'El equipo de prensa tiene disponibilidad en ese horario.'
-      : 'Darwin y Camila ya tienen compromisos en ese horario. Elija otra hora o comuníquese con el equipo de prensa.';
+      : 'El equipo de prensa ya tiene compromisos en ese horario. Elija otra hora o comuníquese con el equipo de prensa.';
   }).withFailureHandler(() => { if (n === seq) box.classList.add('oculto'); }).consultarDisponibilidad(f, a, b);
 }
 
@@ -305,7 +306,8 @@ form.onsubmit = e => {
   google.script.run.withSuccessHandler(r => {
     if (!r.ok) { $('errores').innerHTML = `<div class="error-box">${esc(r.mensaje)}</div>`; listo(); revisarDispo(); return; }
     form.classList.add('oculto'); $('listo').classList.remove('oculto');
-    $('radicado').textContent = r.id; $('correo-ok').textContent = d.correo; window.scrollTo(0, 0);
+    $('radicado').textContent = r.id; $('correo-ok').textContent = d.correo;
+    if (r.asignadaA) $('quien-ok').textContent = 'Quedó a cargo de ' + r.asignadaA + ' del equipo de prensa.'; window.scrollTo(0, 0);
   }).withFailureHandler(err => { $('errores').innerHTML = `<div class="error-box">${esc(err.message)}</div>`; listo(); })
     .enviarSolicitud(d);
 };
@@ -326,6 +328,7 @@ function validar(d) {
   else if (d.fecha < CFG.minFecha) e.push([idF, `La fecha debe ser con mínimo ${CFG.anticipacion} días de anticipación. Para algo antes, comuníquese directamente con el equipo de prensa.`]);
   if (pieza) {
     if (!d.contenido) e.push(['contenido', 'Escriba qué debe decir la pieza.']);
+    if (d.fecha && !esHabil_(d.fecha)) e.push(['fechaPieza', 'Las piezas gráficas solo se entregan en días hábiles (lunes a viernes, sin festivos). Elija otra fecha.']);
   } else {
     if (!d.horaIni) e.push(['horaIni', 'Indique la hora de inicio.']);
     if (!d.horaFin || d.horaFin <= d.horaIni) e.push(['horaFin', 'La hora de finalización debe ser posterior a la de inicio.']);
@@ -336,6 +339,62 @@ function validar(d) {
   if (!d.inscripcion) e.push(['', 'Indique si el contenido tendrá link de inscripción.']);
   return e;
 }
+
+/* ---------- Días hábiles en Colombia (lunes a viernes sin festivos) ---------- */
+function pascua_(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(y, mes - 1, dia));
+}
+/** Festivos de Colombia de un año, como 'aaaa-mm-dd' (Ley 51 de 1983, "Ley Emiliani"). */
+function festivosCO_(y) {
+  const iso = d => d.toISOString().slice(0, 10);
+  const dia = (m, d) => new Date(Date.UTC(y, m - 1, d));
+  const mas = (d, n) => new Date(d.getTime() + n * 86400000);
+  const lunes = d => { const w = d.getUTCDay(); return w === 1 ? d : mas(d, (8 - w) % 7); };
+  const p = pascua_(y);
+  return [
+    dia(1, 1), dia(5, 1), dia(7, 20), dia(8, 7), dia(12, 8), dia(12, 25),            // fijos
+    lunes(dia(1, 6)), lunes(dia(3, 19)), lunes(dia(6, 29)), lunes(dia(8, 15)),          // trasladables
+    lunes(dia(10, 12)), lunes(dia(11, 1)), lunes(dia(11, 11)),
+    mas(p, -3), mas(p, -2),                                                             // Jueves y Viernes Santo
+    mas(p, 43), mas(p, 64), mas(p, 71)                                                  // Ascensión, Corpus Christi, Sagrado Corazón
+  ].map(iso);
+}
+function esHabil_(f) {
+  const d = new Date(f + 'T12:00:00Z'), w = d.getUTCDay();
+  if (w === 0 || w === 6) return false;
+  if ((CFG.noHabilesExtra || []).indexOf(f) >= 0) return false;
+  return festivosCO_(d.getUTCFullYear()).indexOf(f) < 0;
+}
+function habilAnterior_(f) {
+  let d = new Date(f + 'T12:00:00Z');
+  do { d = new Date(d.getTime() - 86400000); } while (!esHabil_(d.toISOString().slice(0, 10)));
+  return d.toISOString().slice(0, 10);
+}
+function habilSiguiente_(f) {
+  let d = new Date(f + 'T12:00:00Z');
+  do { d = new Date(d.getTime() + 86400000); } while (!esHabil_(d.toISOString().slice(0, 10)));
+  return d.toISOString().slice(0, 10);
+}
+function fechaLarga_(f) {
+  const d = new Date(f + 'T12:00:00Z');
+  return new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+}
+$('fechaPieza').addEventListener('change', () => {
+  const f = $('fechaPieza').value, box = $('avisoHabil');
+  if (!f || esHabil_(f)) { box.classList.add('oculto'); return; }
+  let antes = habilAnterior_(f);
+  if (antes < CFG.minFecha) antes = '';
+  const despues = habilSiguiente_(f);
+  box.innerHTML = 'Ese día no es hábil (fin de semana o festivo), y las piezas gráficas solo se entregan de lunes a viernes. ' +
+    (antes ? `<button type="button" class="opcion" style="display:inline-flex;margin:6px 6px 0 0" data-hab="${antes}">Usar ${fechaLarga_(antes)}</button>` : '') +
+    `<button type="button" class="opcion" style="display:inline-flex;margin-top:6px" data-hab="${despues}">Usar ${fechaLarga_(despues)}</button>`;
+  box.classList.remove('oculto');
+  box.querySelectorAll('[data-hab]').forEach(b => b.onclick = () => { $('fechaPieza').value = b.dataset.hab; box.classList.add('oculto'); });
+});
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 </script>
 </body>
