@@ -667,7 +667,7 @@ function abrir(id, refresco) {
     ${dd('Inscripción', s.inscripcion === 'Sí' ? (s.linkInscripcion || 'Sí, el link está pendiente') : 'No', s.inscripcion === 'Sí' && s.linkInscripcion)}
     ${dd('Observaciones', s.observaciones)}
     ${dd('Enviar a Prensa Central antes de', fCorta(s.limite))}
-    ${s.anticipacion !== null ? dd('Anticipación', s.anticipacion + ' días') : ''}</dl></div>
+    ${s.anticipacion !== null ? dd('Anticipación', s.anticipacion + (s.anticipacion === 1 ? ' día hábil' : ' días hábiles')) : ''}</dl></div>
 
   <div class="p-sec"><h3>Quién lo pide</h3><dl class="dl">
     ${dd('Nombre', s.solicitante + (s.cargo ? ', ' + s.cargo : ''))}${dd('Dependencia', s.dependencia)}${dd('Programa', s.programa)}
@@ -735,7 +735,7 @@ $('modal').onclick = e => { if (e.target.id === 'modal') cerrarModal(); };
 $('btnDirecta').onclick = () => {
   const ops = a => a.map(x => `<option>${esc(x)}</option>`).join('');
   modal(`<div class="md"><div class="m-cab"><h2>Registrar solicitud directa</h2><button class="btn sec sm" onclick="cerrarModal()">Cerrar</button></div>
-  <form class="m-cuerpo" id="fd"><p class="sub" style="margin-top:0">Para lo que llega sin formulario. No exige los ${CFG.anticipacion} días de anticipación.</p>
+  <form class="m-cuerpo" id="fd"><p class="sub" style="margin-top:0">Para lo que llega sin formulario. No exige los ${CFG.anticipacion} días hábiles de anticipación.</p>
   <div class="mg">
     <div><label>¿Quién la pidió directamente?</label><select name="origenDirecto">${ops(CFG.origenDirecto)}</select></div>
     <div><label>Nombre de quien solicita *</label><input name="solicitante" required></div>
